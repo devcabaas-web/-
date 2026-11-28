@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">MRCABAAS REGISTER</string>
+    <string name="brand_title">MRCABAAS</string>
+    <string name="brand_subtitle">REGISTER</string>
+    <string name="splash_checking_session">Verifying encrypted local session…</string>
+    <string name="splash_tagline">Identity · Vault · Readiness</string>
+
+    <string name="mode_badge_local">LOCAL VAULT · DEMO</string>
+    <string name="mode_badge_firebase">FIREBASE AUTH · PRODUCTION</string>
+    <string name="mode_banner_local_title">Local Device Vault Active</string>
+    <string name="mode_banner_local_desc">Accounts are stored strictly on this device using salted PBKDF2-HMAC-SHA256 password hashing and Keystore-encrypted session storage. No remote server authentication is performed until Firebase is configured.</string>
+
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to access your MRCABAAS identity dashboard</string>
+    <string name="login_cta">Sign In</string>
+    <string name="login_loading">Verifying credentials…</string>
+    <string name="login_no_account">New to MRCABAAS?</string>
+    <string name="login_go_register">Create Account</string>
+
+    <string name="register_title">Create Account</string>
+    <string name="register_subtitle">Register a secure local identity ready for Firebase migration</string>
+    <string name="register_cta">Create Secure Account</string>
+    <string name="register_loading">Deriving key &amp; creating vault…</string>
+    <string name="register_has_account">Already registered?</string>
+    <string name="register_go_login">Sign In</string>
+
+    <string name="field_full_name">Full Name</string>
+    <string name="field_email">Email Address</string>
+    <string name="field_password">Password</string>
+    <string name="field_confirm_password">Confirm Password</string>
+    <string name="field_phone">Phone Number (Optional)</string>
+    <string name="field_organization">Organization (Optional)</string>
+    <string name="field_bio">Role / Bio (Optional)</string>
+    <string name="field_current_password">Current Password</string>
+    <string name="field_new_password">New Password</string>
+    <string name="field_confirm_new_password">Confirm New Password</string>
+
+    <string name="cd_toggle_password">Toggle password visibility</string>
+    <string name="cd_brand_logo">MRCABAAS Register crest</string>
+    <string name="cd_hero_banner">MRCABAAS architectural vault banner</string>
+    <string name="cd_back">Navigate back</string>
+
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_edit_profile">Edit</string>
+
+    <string name="dashboard_title">Identity Dashboard</string>
+    <string name="profile_title">Profile Management</string>
+    <string name="edit_profile_title">Edit Profile</string>
+
+    <string name="action_edit_profile">Edit Profile</string>
+    <string name="action_view_profile">Manage Profile</string>
+    <string name="action_firebase_guide">Firebase Readiness</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_delete_account">Delete Local Account</string>
+    <string name="action_save_changes">Save Profile Changes</string>
+    <string name="action_update_password">Update Password</string>
+
+    <string name="dialog_logout_title">Sign out of MRCABAAS?</string>
+    <string name="dialog_logout_body">Your encrypted local session token will be cleared. Your hashed local account remains safely stored on this device for future sign-in.</string>
+    <string name="dialog_delete_title">Delete local account?</string>
+    <string name="dialog_delete_body">This permanently removes your local profile and clears your encrypted session from this device. This action cannot be undone.</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_confirm">Confirm</string>
+</resources>

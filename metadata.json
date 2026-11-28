@@ -1,0 +1,6 @@
+{
+  "name": "MRCABAAS REGISTER",
+  "description": "Native Android registration, authentication, and profile management app with green, black, and white Material 3 design, secure local session vault, and Firebase-ready architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

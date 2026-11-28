@@ -1,0 +1,113 @@
+name: Android Build, Validate & Release APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create a GitHub Release and attach the Release APK'
+        required: true
+        default: 'true'
+        type: boolean
+      release_tag:
+        description: 'Release tag (e.g. v1.0.0) when creating a GitHub Release'
+        required: false
+        default: 'v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build, Validate & Package APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Ensure debug keystore exists for validation
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run Gradle unit tests & validation
+        run: gradle :app:testDebugUnitTest :app:lintDebug --no-daemon
+
+      - name: Build Debug APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Configure Release signing keystore
+        id: signing
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> $GITHUB_ENV
+            echo "STORE_PASSWORD=${{ secrets.STORE_PASSWORD }}" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> $GITHUB_ENV
+          else
+            # Fallback CI release keystore so assembleRelease produces a valid signed APK
+            keytool -genkeypair -v -keystore "${{ github.workspace }}/my-upload-key.jks" \
+              -storepass mrcabaas-ci-release -alias upload -keypass mrcabaas-ci-release \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=MRCABAAS REGISTER,O=MRCABAAS,C=US"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> $GITHUB_ENV
+            echo "STORE_PASSWORD=mrcabaas-ci-release" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=mrcabaas-ci-release" >> $GITHUB_ENV
+          fi
+
+      - name: Build Release APK
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Prepare named APK outputs
+        run: |
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/release/app-release.apk release-artifacts/mrcabaas-register-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/mrcabaas-register-debug.apk
+          ls -lh release-artifacts
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mrcabaas-register-apks
+          path: release-artifacts/*.apk
+          retention-days: 30
+
+      - name: Create GitHub Release with APK attached
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          name: MRCABAAS REGISTER ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          body: |
+            Automated build of **MRCABAAS REGISTER** (Native Kotlin + Jetpack Compose + Material 3).
+            - Verified Gradle unit/Robolectric tests & Android Lint
+            - Attached installable Release & Debug APKs
+          files: |
+            release-artifacts/mrcabaas-register-release.apk
+            release-artifacts/mrcabaas-register-debug.apk
+          draft: false
+          prerelease: false
