@@ -16,20 +16,28 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,16 +66,20 @@ import com.example.ui.components.FirebaseReadinessBottomSheet
 import com.example.ui.components.LocalVaultDisclosureCard
 import com.example.ui.components.MrcabaasCrestBadge
 import com.example.ui.components.PrimaryBrandButton
+import com.example.ui.components.SuccessBannerCard
 import com.example.ui.viewmodel.AuthViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
+    onNavigateToHome: () -> Unit,
     onNavigateToRegister: () -> Unit,
     onLoginSuccess: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showReadinessSheet by remember { mutableStateOf(false) }
+    var showRecoverySheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.authenticatedMode) {
         if (uiState.authenticatedMode != null) {
@@ -83,9 +95,98 @@ fun LoginScreen(
         )
     }
 
+    if (showRecoverySheet) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                showRecoverySheet = false
+                viewModel.clearRecoveryState()
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "HIMILO ID Password Recovery",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Text(
+                    text = "Password recovery sends reset links only when Firebase Authentication or a configured SMTP service is connected. Local Device Vault accounts rotate passwords after signing in inside Security Settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AnimatedVisibility(visible = uiState.recoveryError != null) {
+                    ErrorBannerCard(message = uiState.recoveryError.orEmpty())
+                }
+                AnimatedVisibility(visible = uiState.recoveryNotice != null) {
+                    SuccessBannerCard(message = uiState.recoveryNotice.orEmpty())
+                }
+                BrandTextField(
+                    value = uiState.recoveryEmail,
+                    onValueChange = viewModel::onRecoveryEmailChanged,
+                    label = stringResource(R.string.field_email),
+                    leadingIcon = Icons.Filled.Email,
+                    testTag = "recovery_email_input",
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Done,
+                    enabled = !uiState.isLoading
+                )
+                PrimaryBrandButton(
+                    text = "Check Recovery Readiness",
+                    onClick = viewModel::submitPasswordRecovery,
+                    testTag = "recovery_submit_button",
+                    isLoading = uiState.isLoading,
+                    loadingText = "Checking backend status…"
+                )
+                OutlinedButton(
+                    onClick = {
+                        showRecoverySheet = false
+                        viewModel.clearRecoveryState()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Text("Close")
+                }
+            }
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateToHome,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("login_back_home_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to HIMILO GLOBAL Home"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        }
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -100,7 +201,7 @@ fun LoginScreen(
                     .widthIn(max = 520.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Hero Brand Card
@@ -111,7 +212,7 @@ fun LoginScreen(
                         .clip(RoundedCornerShape(24.dp))
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_brand_crest),
+                        painter = painterResource(id = R.drawable.img_himilo_hero),
                         contentDescription = stringResource(R.string.cd_hero_banner),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -221,6 +322,24 @@ fun LoginScreen(
                             loadingText = stringResource(R.string.login_loading),
                             leadingIcon = Icons.AutoMirrored.Filled.Login
                         )
+
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            TextButton(
+                                onClick = { showRecoverySheet = true },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("login_forgot_password_button")
+                            ) {
+                                Text(
+                                    text = "Forgot Password / Recovery Status",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
                 }
 

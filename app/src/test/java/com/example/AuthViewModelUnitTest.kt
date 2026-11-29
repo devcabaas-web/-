@@ -100,6 +100,7 @@ class AuthViewModelUnitTest {
     private class FakeUserDao : UserDao {
         private val map = MutableStateFlow<Map<String, UserEntity>>(emptyMap())
         override fun observeUserById(uid: String): Flow<UserEntity?> = map.map { it[uid] }
+        override fun observeAllUsers(): Flow<List<UserEntity>> = map.map { it.values.toList() }
         override suspend fun getUserById(uid: String): UserEntity? = map.value[uid]
         override suspend fun getUserByEmail(emailNormalized: String): UserEntity? =
             map.value.values.firstOrNull { it.emailNormalized == emailNormalized }
@@ -107,6 +108,8 @@ class AuthViewModelUnitTest {
         override suspend fun updateUser(user: UserEntity) { map.value = map.value + (user.uid to user) }
         override suspend fun deleteUserById(uid: String) { map.value = map.value - uid }
         override suspend fun countUsers(): Int = map.value.size
+        override suspend fun countUsersByRole(role: String): Int =
+            map.value.values.count { it.role == role }
     }
 
     private class FakeSessionStore : SessionStore {

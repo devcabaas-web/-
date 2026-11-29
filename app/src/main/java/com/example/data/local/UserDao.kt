@@ -12,6 +12,9 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE uid = :uid LIMIT 1")
     fun observeUserById(uid: String): Flow<UserEntity?>
 
+    @Query("SELECT * FROM users ORDER BY createdAtMillis DESC")
+    fun observeAllUsers(): Flow<List<UserEntity>>
+
     @Query("SELECT * FROM users WHERE uid = :uid LIMIT 1")
     suspend fun getUserById(uid: String): UserEntity?
 
@@ -29,4 +32,7 @@ interface UserDao {
 
     @Query("SELECT COUNT(*) FROM users")
     suspend fun countUsers(): Int
+
+    @Query("SELECT COUNT(*) FROM users WHERE role = :role")
+    suspend fun countUsersByRole(role: String): Int
 }

@@ -19,6 +19,11 @@ data class UserEntity(
     val passwordHash: String,
     val passwordSalt: String,
     val authProvider: String,
+    val role: String = "MEMBER",
+    val emailVerified: Boolean = false,
+    val isSuspended: Boolean = false,
+    val notificationsEnabled: Boolean = true,
+    val connectedGameHandle: String = "",
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
     val lastLoginAtMillis: Long

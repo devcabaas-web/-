@@ -5,22 +5,20 @@ import com.example.domain.model.AuthSession
 import com.example.domain.model.FirebaseReadinessStatus
 import com.example.domain.model.SessionRestoreResult
 import com.example.domain.model.UserProfile
+import com.example.domain.model.UserRole
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Production-ready authentication and profile repository contract.
- *
- * Active implementation: [com.example.data.repository.LocalVaultAuthRepository]
- * (PBKDF2 salted credential hashing + Android Keystore AES-256-GCM session storage).
- *
- * Production migration: Bind a FirebaseAuth-backed implementation once `google-services.json`
- * is provisioned and your chosen Firebase Auth providers are enabled in Firebase Console.
- */
 interface AuthRepository {
     val currentSession: Flow<AuthSession?>
     val darkModeOverride: Flow<Boolean?>
 
     fun observeCurrentUser(): Flow<UserProfile?>
+
+    fun observeAllUsers(requesterRole: UserRole): Flow<List<UserProfile>>
+
+    fun observeHasSuperAdmin(): Flow<Boolean>
+
+    fun isAdminSetupKeyConfigured(): Boolean
 
     suspend fun restoreSession(): SessionRestoreResult
 
@@ -45,12 +43,40 @@ interface AuthRepository {
         bio: String
     ): AuthResult<UserProfile>
 
+    suspend fun updateAccountPreferences(
+        uid: String,
+        notificationsEnabled: Boolean,
+        connectedGameHandle: String
+    ): AuthResult<UserProfile>
+
     suspend fun changePassword(
         uid: String,
         currentPassword: String,
         newPassword: String,
         confirmNewPassword: String
     ): AuthResult<Unit>
+
+    suspend fun requestEmailVerification(uid: String): AuthResult<Unit>
+
+    suspend fun requestPasswordRecovery(email: String): AuthResult<Unit>
+
+    suspend fun claimInitialSuperAdmin(
+        uid: String,
+        setupKey: String,
+        currentPassword: String
+    ): AuthResult<UserProfile>
+
+    suspend fun updateUserRole(
+        actor: UserProfile,
+        targetUid: String,
+        newRole: UserRole
+    ): AuthResult<UserProfile>
+
+    suspend fun setUserSuspended(
+        actor: UserProfile,
+        targetUid: String,
+        suspended: Boolean
+    ): AuthResult<UserProfile>
 
     suspend fun logout()
 

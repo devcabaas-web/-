@@ -14,7 +14,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val authRepository = (application as MrcabaasApplication).container.authRepository
+        val container = (application as MrcabaasApplication).container
+        val authRepository = container.authRepository
+        val platformRepository = container.platformRepository
 
         setContent {
             val darkOverride by authRepository.darkModeOverride.collectAsStateWithLifecycle(
@@ -23,7 +25,10 @@ class MainActivity : ComponentActivity() {
             val useDarkTheme = darkOverride ?: isSystemInDarkTheme()
 
             MrcabaasTheme(darkTheme = useDarkTheme) {
-                MrcabaasNavGraph(authRepository = authRepository)
+                MrcabaasNavGraph(
+                    authRepository = authRepository,
+                    platformRepository = platformRepository
+                )
             }
         }
     }

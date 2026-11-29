@@ -64,6 +64,9 @@ import com.example.R
 import com.example.ui.components.AuthEnvironmentPill
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.FirebaseReadinessBottomSheet
+import com.example.ui.components.HimiloNavTab
+import com.example.ui.components.HimiloPlatformBottomNav
+import com.example.ui.components.HimiloPlatformNavRail
 import com.example.ui.components.PrimaryBrandButton
 import com.example.ui.theme.Emerald500
 import com.example.ui.viewmodel.ProfileViewModel
@@ -72,6 +75,7 @@ import com.example.ui.viewmodel.ProfileViewModel
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
+    onSelectNavTab: (HimiloNavTab) -> Unit,
     onNavigateBackToDashboard: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
     onLoggedOut: () -> Unit
@@ -147,11 +151,9 @@ fun ProfileScreen(
             },
             bottomBar = {
                 if (!isWideScreen) {
-                    MrcabaasBottomNav(
-                        selectedTab = 1,
-                        onSelectDashboard = onNavigateBackToDashboard,
-                        onSelectProfile = {},
-                        onSelectEdit = onNavigateToEditProfile
+                    HimiloPlatformBottomNav(
+                        selectedTab = HimiloNavTab.ACCOUNT,
+                        onSelectTab = onSelectNavTab
                     )
                 }
             }
@@ -163,11 +165,9 @@ fun ProfileScreen(
                     .testTag("profile_screen")
             ) {
                 if (isWideScreen) {
-                    MrcabaasNavRail(
-                        selectedTab = 1,
-                        onSelectDashboard = onNavigateBackToDashboard,
-                        onSelectProfile = {},
-                        onSelectEdit = onNavigateToEditProfile
+                    HimiloPlatformNavRail(
+                        selectedTab = HimiloNavTab.ACCOUNT,
+                        onSelectTab = onSelectNavTab
                     )
                 }
 

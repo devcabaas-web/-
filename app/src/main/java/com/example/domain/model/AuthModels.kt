@@ -5,6 +5,40 @@ enum class AuthEnvironmentMode(val label: String, val isRemoteServer: Boolean) {
     FIREBASE_PRODUCTION("Firebase Authentication (Production)", true)
 }
 
+enum class UserRole(
+    val displayName: String,
+    val badgeCode: String,
+    val hierarchyLevel: Int
+) {
+    MEMBER("Member", "MEMBER", 0),
+    SUPPORT_AGENT("Support Agent", "SUPPORT", 1),
+    CONTENT_MANAGER("Content Manager", "CONTENT", 2),
+    MODERATOR("Moderator", "MOD", 3),
+    ADMIN("Administrator", "ADMIN", 4),
+    SUPER_ADMIN("Super Admin", "SUPER ADMIN", 5);
+
+    val canAccessAdminCenter: Boolean
+        get() = this != MEMBER
+
+    val canManageUsersAndRoles: Boolean
+        get() = this == SUPER_ADMIN || this == ADMIN
+
+    val canAssignPrivilegedRoles: Boolean
+        get() = this == SUPER_ADMIN
+
+    val canManageContentAndGames: Boolean
+        get() = this == SUPER_ADMIN || this == ADMIN || this == CONTENT_MANAGER
+
+    val canModerateCommunity: Boolean
+        get() = this == SUPER_ADMIN || this == ADMIN || this == MODERATOR
+
+    val canManageSupport: Boolean
+        get() = this == SUPER_ADMIN || this == ADMIN || this == SUPPORT_AGENT
+
+    val canViewSecurityAuditLogs: Boolean
+        get() = this == SUPER_ADMIN || this == ADMIN
+}
+
 data class UserProfile(
     val uid: String,
     val fullName: String,
@@ -12,6 +46,11 @@ data class UserProfile(
     val phoneNumber: String = "",
     val organization: String = "",
     val bio: String = "",
+    val role: UserRole = UserRole.MEMBER,
+    val emailVerified: Boolean = false,
+    val isSuspended: Boolean = false,
+    val notificationsEnabled: Boolean = true,
+    val connectedGameHandle: String = "",
     val authMode: AuthEnvironmentMode = AuthEnvironmentMode.LOCAL_VAULT_DEMO,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
@@ -21,7 +60,7 @@ data class UserProfile(
         get() {
             val parts = fullName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
             return when {
-                parts.isEmpty() -> "MR"
+                parts.isEmpty() -> "HG"
                 parts.size == 1 -> parts[0].take(2).uppercase()
                 else -> "${parts.first().first()}${parts.last().first()}".uppercase()
             }
@@ -54,6 +93,7 @@ enum class AuthField {
     CONFIRM_PASSWORD,
     CURRENT_PASSWORD,
     PHONE,
+    SETUP_KEY,
     GENERAL
 }
 

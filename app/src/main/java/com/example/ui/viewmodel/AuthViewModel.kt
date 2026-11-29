@@ -36,6 +36,11 @@ data class AuthUiState(
     val regConfirmPasswordError: String? = null,
     val passwordEvaluation: PasswordValidationResult = AuthValidator.validatePassword(""),
 
+    // Password recovery check
+    val recoveryEmail: String = "",
+    val recoveryError: String? = null,
+    val recoveryNotice: String? = null,
+
     // Shared status
     val isLoading: Boolean = false,
     val bannerError: String? = null,
@@ -225,6 +230,29 @@ class AuthViewModel(
                             bannerError = result.message
                         )
                     }
+                }
+            }
+        }
+    }
+
+    fun onRecoveryEmailChanged(value: String) {
+        _uiState.update { it.copy(recoveryEmail = value, recoveryError = null, recoveryNotice = null) }
+    }
+
+    fun clearRecoveryState() {
+        _uiState.update { it.copy(recoveryError = null, recoveryNotice = null) }
+    }
+
+    fun submitPasswordRecovery() {
+        val email = _uiState.value.recoveryEmail
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, recoveryError = null, recoveryNotice = null) }
+            when (val res = authRepository.requestPasswordRecovery(email)) {
+                is AuthResult.Success -> _uiState.update {
+                    it.copy(isLoading = false, recoveryNotice = res.message)
+                }
+                is AuthResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, recoveryError = res.message)
                 }
             }
         }

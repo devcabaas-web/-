@@ -587,7 +587,7 @@ fun FirebaseReadinessBottomSheet(
             }
 
             Text(
-                text = "MRCABAAS REGISTER separates local device vault authentication from remote server authentication so demo credentials are never mislabeled as cloud logins.",
+                text = "HIMILO GLOBAL (powered by the MRCABAAS vault core) separates local device vault authentication from remote server authentication so demo credentials are never mislabeled as cloud logins.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

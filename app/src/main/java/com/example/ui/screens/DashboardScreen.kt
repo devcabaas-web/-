@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,31 +14,31 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EnhancedEncryption
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,7 +51,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -65,27 +62,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
-import com.example.domain.model.AuthSession
-import com.example.domain.model.UserProfile
 import com.example.ui.components.AuthEnvironmentPill
 import com.example.ui.components.ConfirmActionDialog
+import com.example.ui.components.CorporateDirectorySheet
+import com.example.ui.components.CorporateNavigator
+import com.example.ui.components.ErrorBannerCard
 import com.example.ui.components.FirebaseReadinessBottomSheet
+import com.example.ui.components.HimiloNavTab
+import com.example.ui.components.HimiloPlatformBottomNav
+import com.example.ui.components.HimiloPlatformNavRail
 import com.example.ui.components.MrcabaasCrestBadge
-import com.example.ui.theme.Emerald400
-import com.example.ui.theme.Emerald500
+import com.example.ui.components.SuccessBannerCard
+import com.example.ui.viewmodel.DashboardUiState
 import com.example.ui.viewmodel.DashboardViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,9 +88,15 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
+    onSelectNavTab: (HimiloNavTab) -> Unit,
+    onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
-    onLoggedOut: () -> Unit
+    onNavigateToContact: () -> Unit = {},
+    onNavigateToAdmin: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {},
+    onLoggedOut: () -> Unit,
+    navigator: CorporateNavigator? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val systemDark = isSystemInDarkTheme()
@@ -105,6 +104,7 @@ fun DashboardScreen(
 
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showReadinessSheet by remember { mutableStateOf(false) }
+    var showDirectory by remember { mutableStateOf(false) }
 
     if (showLogoutDialog) {
         ConfirmActionDialog(
@@ -124,6 +124,13 @@ fun DashboardScreen(
         FirebaseReadinessBottomSheet(
             status = uiState.readinessStatus,
             onDismiss = { showReadinessSheet = false }
+        )
+    }
+
+    if (showDirectory && navigator != null) {
+        CorporateDirectorySheet(
+            navigator = navigator,
+            onDismiss = { showDirectory = false }
         )
     }
 
@@ -147,7 +154,7 @@ fun DashboardScreen(
                                     style = MaterialTheme.typography.titleLarge
                                 )
                                 Text(
-                                    text = stringResource(R.string.dashboard_title),
+                                    text = "HIMILO ID · Authenticated Dashboard",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -186,11 +193,9 @@ fun DashboardScreen(
             },
             bottomBar = {
                 if (!isWideScreen) {
-                    MrcabaasBottomNav(
-                        selectedTab = 0,
-                        onSelectDashboard = {},
-                        onSelectProfile = onNavigateToProfile,
-                        onSelectEdit = onNavigateToEditProfile
+                    HimiloPlatformBottomNav(
+                        selectedTab = HimiloNavTab.ACCOUNT,
+                        onSelectTab = onSelectNavTab
                     )
                 }
             }
@@ -199,33 +204,55 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .imePadding()
                     .testTag("dashboard_screen")
             ) {
                 if (isWideScreen) {
-                    MrcabaasNavRail(
-                        selectedTab = 0,
-                        onSelectDashboard = {},
-                        onSelectProfile = onNavigateToProfile,
-                        onSelectEdit = onNavigateToEditProfile
+                    HimiloPlatformNavRail(
+                        selectedTab = HimiloNavTab.ACCOUNT,
+                        onSelectTab = onSelectNavTab
                     )
                 }
 
                 val user = uiState.user
                 if (user == null) {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                text = "HIMILO ID authentication required.",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(
+                                onClick = onNavigateToLogin,
+                                modifier = Modifier.testTag("dashboard_login_redirect_button")
+                            ) {
+                                Text("Go to HIMILO ID Sign In")
+                            }
+                        }
                     }
                 } else {
                     DashboardBody(
-                        user = user,
-                        session = uiState.session,
+                        uiState = uiState,
                         isWideScreen = isWideScreen,
                         onOpenReadiness = { showReadinessSheet = true },
+                        onRequestEmailVerification = viewModel::requestEmailVerification,
+                        onSavePreferences = viewModel::updateAccountPreferences,
+                        onClaimSuperAdmin = viewModel::claimInitialSuperAdmin,
+                        onMarkNotificationRead = viewModel::markNotificationRead,
+                        onNavigateToHome = onNavigateToHome,
                         onNavigateToProfile = onNavigateToProfile,
                         onNavigateToEditProfile = onNavigateToEditProfile,
+                        onNavigateToContact = onNavigateToContact,
+                        onNavigateToAdmin = onNavigateToAdmin,
                         onRequestLogout = { showLogoutDialog = true }
                     )
                 }
@@ -236,135 +263,54 @@ fun DashboardScreen(
 
 @Composable
 private fun DashboardBody(
-    user: UserProfile,
-    session: AuthSession?,
+    uiState: DashboardUiState,
     isWideScreen: Boolean,
     onOpenReadiness: () -> Unit,
+    onRequestEmailVerification: () -> Unit,
+    onSavePreferences: (Boolean, String) -> Unit,
+    onClaimSuperAdmin: (String, String) -> Unit,
+    onMarkNotificationRead: (String) -> Unit,
+    onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
+    onNavigateToContact: () -> Unit,
+    onNavigateToAdmin: () -> Unit,
     onRequestLogout: () -> Unit
 ) {
+    val user = uiState.user ?: return
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 900.dp)
+                .widthIn(max = 920.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Identity Hero Card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_brand_crest),
-                    contentDescription = stringResource(R.string.cd_hero_banner),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xEB090B0A),
-                                    Color(0xC9062417)
-                                )
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(CircleShape)
-                                .background(Emerald500),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = user.initials,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Welcome, ${user.fullName}",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.testTag("dashboard_welcome_name")
-                            )
-                            Text(
-                                text = user.email,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFD1FAE5),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+            DashboardHeroIdentityCard(
+                user = user,
+                onRequestEmailVerification = onRequestEmailVerification
+            )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color.White.copy(alpha = 0.1f)
-                        ) {
-                            Text(
-                                text = "ID: ${user.uid}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Emerald400,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
+            AnimatedVisibility(visible = uiState.actionBannerError != null) {
+                ErrorBannerCard(message = uiState.actionBannerError.orEmpty())
+            }
+            AnimatedVisibility(visible = uiState.actionBannerSuccess != null) {
+                SuccessBannerCard(message = uiState.actionBannerSuccess.orEmpty())
+            }
 
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Emerald500.copy(alpha = 0.22f),
-                            border = BorderStroke(1.dp, Emerald400.copy(alpha = 0.5f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.VerifiedUser,
-                                    contentDescription = null,
-                                    tint = Emerald400,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "SESSION ACTIVE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
+            if (user.role.canAccessAdminCenter) {
+                DashboardActionTile(
+                    icon = Icons.Filled.AdminPanelSettings,
+                    title = "Admin Control Center (${user.role.displayName})",
+                    subtitle = "Manage users & roles, games, news/dev blog CMS, moderation, media, support & audit logs",
+                    testTag = "dashboard_open_admin_button",
+                    onClick = onNavigateToAdmin
+                )
             }
 
             AuthEnvironmentPill(
@@ -372,50 +318,49 @@ private fun DashboardBody(
                 onClick = onOpenReadiness
             )
 
-            // Telemetry & Vault Status Grid
-            if (isWideScreen) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SecurityTelemetryCard(
-                        icon = Icons.Filled.Key,
-                        title = "Password Storage",
-                        value = "PBKDF2-HMAC-SHA256",
-                        subtitle = "Salted 120k iterations · No plaintext",
-                        modifier = Modifier.weight(1f)
-                    )
-                    SecurityTelemetryCard(
-                        icon = Icons.Filled.EnhancedEncryption,
-                        title = "Session Vault",
-                        value = "AES-256-GCM",
-                        subtitle = "Token ${session?.sessionToken?.take(8)?.uppercase() ?: "ACTIVE"}…",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SecurityTelemetryCard(
-                        icon = Icons.Filled.Key,
-                        title = "Password Hash",
-                        value = "PBKDF2-SHA256",
-                        subtitle = "Salted · Zero plaintext",
-                        modifier = Modifier.weight(1f)
-                    )
-                    SecurityTelemetryCard(
-                        icon = Icons.Filled.EnhancedEncryption,
-                        title = "Session Cipher",
-                        value = "AES-256-GCM",
-                        subtitle = "Keystore encrypted",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SecurityTelemetryCard(
+                    icon = Icons.Filled.Key,
+                    title = if (isWideScreen) "Password Storage" else "Password Hash",
+                    value = "PBKDF2-SHA256",
+                    subtitle = "Salted 120k · Zero plaintext",
+                    modifier = Modifier.weight(1f)
+                )
+                SecurityTelemetryCard(
+                    icon = Icons.Filled.EnhancedEncryption,
+                    title = if (isWideScreen) "Session Vault" else "Session Cipher",
+                    value = "AES-256-GCM",
+                    subtitle = "Token ${uiState.session?.sessionToken?.take(8)?.uppercase() ?: "ACTIVE"}…",
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            // Activity Summary Card
+            DashboardPreferencesAndGamesCard(
+                user = user,
+                isFollowingRoleplay = uiState.isFollowingRoleplay,
+                isBusy = uiState.isUpdatingAction,
+                onSavePreferences = onSavePreferences
+            )
+
+            DashboardActivityAndNotificationsCard(
+                notifications = uiState.notifications,
+                userTickets = uiState.userTickets,
+                userPostsCount = uiState.userPosts.size,
+                onMarkNotificationRead = onMarkNotificationRead,
+                onNavigateToContact = onNavigateToContact
+            )
+
+            if (!uiState.hasSuperAdmin) {
+                DashboardSuperAdminSetupCard(
+                    isSetupKeyConfigured = uiState.isSetupKeyConfigured,
+                    isBusy = uiState.isUpdatingAction,
+                    onClaimSuperAdmin = onClaimSuperAdmin
+                )
+            }
+
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -432,6 +377,7 @@ private fun DashboardBody(
                         style = MaterialTheme.typography.titleMedium
                     )
                     TelemetryRow("Auth Provider", user.authMode.label)
+                    TelemetryRow("Account Role", user.role.displayName)
                     TelemetryRow("Last Sign-In", formatTimestamp(user.lastLoginAtMillis))
                     TelemetryRow("Account Created", formatTimestamp(user.createdAtMillis))
                     if (user.organization.isNotBlank()) {
@@ -440,7 +386,6 @@ private fun DashboardBody(
                 }
             }
 
-            // Quick Actions Section
             Text(
                 text = "Quick Actions",
                 style = MaterialTheme.typography.titleLarge,
@@ -448,6 +393,20 @@ private fun DashboardBody(
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DashboardActionTile(
+                    icon = Icons.Filled.Home,
+                    title = "HIMILO GLOBAL Hub",
+                    subtitle = "Explore Company Homepage, HIMILO ROLEPLAY, News, and Community",
+                    testTag = "dashboard_home_button",
+                    onClick = onNavigateToHome
+                )
+                DashboardActionTile(
+                    icon = Icons.Filled.SupportAgent,
+                    title = "Contact & Support Desk",
+                    subtitle = "Submit support tickets or view staff responses (${uiState.userTickets.size} linked)",
+                    testTag = "dashboard_support_button",
+                    onClick = onNavigateToContact
+                )
                 DashboardActionTile(
                     icon = Icons.Filled.Person,
                     title = stringResource(R.string.action_view_profile),
@@ -480,159 +439,6 @@ private fun DashboardBody(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun SecurityTelemetryCard(
-    icon: ImageVector,
-    title: String,
-    value: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun TelemetryRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun DashboardActionTile(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    testTag: String,
-    isDestructive: Boolean = false,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .testTag(testTag),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            1.dp,
-            if (isDestructive) {
-                MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isDestructive) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (isDestructive) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isDestructive) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }

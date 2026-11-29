@@ -30,6 +30,7 @@ object AuthValidator {
     )
     private val NAME_REGEX = Regex("^[\\p{L}][\\p{L}\\s.'-]{1,59}$")
     private val PHONE_REGEX = Regex("^[+]?[0-9\\s()-]{7,20}$")
+    private val URL_COUNT_REGEX = Regex("https?://", RegexOption.IGNORE_CASE)
 
     fun normalizeEmail(email: String): String = email.trim().lowercase()
 
@@ -124,5 +125,39 @@ object AuthValidator {
         } else {
             ValidationResult(false, "Enter a valid phone number (7-20 digits).")
         }
+    }
+
+    fun validateSupportSubject(subject: String): ValidationResult {
+        val trimmed = subject.trim()
+        return when {
+            trimmed.length < 4 -> ValidationResult(false, "Subject must be at least 4 characters.")
+            trimmed.length > 100 -> ValidationResult(false, "Subject must be 100 characters or fewer.")
+            else -> ValidationResult(true)
+        }
+    }
+
+    fun validateSupportMessageWithSpamCheck(
+        message: String,
+        honeypotField: String,
+        recentSubmissionMillis: Long?,
+        nowMillis: Long
+    ): ValidationResult {
+        if (honeypotField.isNotBlank()) {
+            return ValidationResult(false, "Automated submission rejected by spam protection.")
+        }
+        val trimmed = message.trim()
+        if (trimmed.length < 12) {
+            return ValidationResult(false, "Please enter a message of at least 12 characters.")
+        }
+        if (trimmed.length > 1200) {
+            return ValidationResult(false, "Message must be 1200 characters or fewer.")
+        }
+        if (URL_COUNT_REGEX.findAll(trimmed).count() > 2) {
+            return ValidationResult(false, "Too many URLs detected. Please limit external links.")
+        }
+        if (recentSubmissionMillis != null && nowMillis - recentSubmissionMillis < 15_000L) {
+            return ValidationResult(false, "Please wait 15 seconds between support submissions.")
+        }
+        return ValidationResult(true)
     }
 }

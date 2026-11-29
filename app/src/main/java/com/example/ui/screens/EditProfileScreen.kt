@@ -53,6 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.components.BrandTextField
 import com.example.ui.components.ErrorBannerCard
+import com.example.ui.components.HimiloNavTab
+import com.example.ui.components.HimiloPlatformBottomNav
+import com.example.ui.components.HimiloPlatformNavRail
 import com.example.ui.components.PasswordStrengthPanel
 import com.example.ui.components.PrimaryBrandButton
 import com.example.ui.components.SuccessBannerCard
@@ -62,9 +65,8 @@ import com.example.ui.viewmodel.ProfileViewModel
 @Composable
 fun EditProfileScreen(
     viewModel: ProfileViewModel,
-    onNavigateBack: () -> Unit,
-    onNavigateToDashboard: () -> Unit,
-    onNavigateToProfile: () -> Unit
+    onSelectNavTab: (HimiloNavTab) -> Unit,
+    onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -104,11 +106,9 @@ fun EditProfileScreen(
             },
             bottomBar = {
                 if (!isWideScreen) {
-                    MrcabaasBottomNav(
-                        selectedTab = 2,
-                        onSelectDashboard = onNavigateToDashboard,
-                        onSelectProfile = onNavigateToProfile,
-                        onSelectEdit = {}
+                    HimiloPlatformBottomNav(
+                        selectedTab = HimiloNavTab.ACCOUNT,
+                        onSelectTab = onSelectNavTab
                     )
                 }
             }
@@ -121,11 +121,9 @@ fun EditProfileScreen(
                     .testTag("edit_profile_screen")
             ) {
                 if (isWideScreen) {
-                    MrcabaasNavRail(
-                        selectedTab = 2,
-                        onSelectDashboard = onNavigateToDashboard,
-                        onSelectProfile = onNavigateToProfile,
-                        onSelectEdit = {}
+                    HimiloPlatformNavRail(
+                        selectedTab = HimiloNavTab.ACCOUNT,
+                        onSelectTab = onSelectNavTab
                     )
                 }
 

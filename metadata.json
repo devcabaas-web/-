@@ -1,6 +1,6 @@
 {
-  "name": "MRCABAAS REGISTER",
-  "description": "Native Android registration, authentication, and profile management app with green, black, and white Material 3 design, secure local session vault, and Firebase-ready architecture.",
+  "name": "HIMILO GLOBAL",
+  "description": "Official HIMILO GLOBAL native Android platform for technology, gaming, software, and innovation—featuring HIMILO ROLEPLAY showcase, news, community, contact, and secure member identity vault.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

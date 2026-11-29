@@ -9,6 +9,7 @@ import com.example.domain.model.AuthResult
 import com.example.domain.model.AuthSession
 import com.example.domain.model.FirebaseReadinessStatus
 import com.example.domain.model.SessionRestoreResult
+import com.example.domain.model.UserRole
 import com.example.security.PasswordHasher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,11 +112,70 @@ class AuthRepositoryUnitTest {
         assertTrue(repository.restoreSession() is SessionRestoreResult.Unauthenticated)
     }
 
+    @Test
+    fun `public registration assigns MEMBER role and controlled Super Admin requires configured key once`() = runTest {
+        var configuredKey = ""
+        val rbacRepo = LocalVaultAuthRepository(
+            userDao = userDao,
+            sessionStorage = sessionStore,
+            passwordHasher = PasswordHasher(),
+            readinessProvider = {
+                FirebaseReadinessStatus(
+                    isGoogleServicesConfigured = false,
+                    activeMode = AuthEnvironmentMode.LOCAL_VAULT_DEMO,
+                    checklist = emptyList()
+                )
+            },
+            adminSetupKeyProvider = { configuredKey }
+        )
+
+        val reg1 = rbacRepo.register("Member One", "one@himilo.org", "StrongPass@2026", "StrongPass@2026")
+        assertTrue(reg1 is AuthResult.Success)
+        val user1 = (reg1 as AuthResult.Success).data
+        assertEquals(UserRole.MEMBER, user1.role)
+        assertFalse(user1.emailVerified)
+
+        // Recovery & email verification honestly refuse faking SMTP
+        assertTrue(rbacRepo.requestEmailVerification(user1.uid) is AuthResult.Error)
+        assertTrue(rbacRepo.requestPasswordRecovery("one@himilo.org") is AuthResult.Error)
+
+        // Claim blocked when setup key unconfigured
+        assertFalse(rbacRepo.isAdminSetupKeyConfigured())
+        assertTrue(rbacRepo.claimInitialSuperAdmin(user1.uid, "any-key", "StrongPass@2026") is AuthResult.Error)
+
+        // Claim blocked with wrong key or wrong password
+        configuredKey = "HIMILO-ROOT-KEY-2026"
+        assertTrue(rbacRepo.isAdminSetupKeyConfigured())
+        assertTrue(rbacRepo.claimInitialSuperAdmin(user1.uid, "WRONG-KEY", "StrongPass@2026") is AuthResult.Error)
+        assertTrue(rbacRepo.claimInitialSuperAdmin(user1.uid, configuredKey, "WrongPass@1") is AuthResult.Error)
+
+        // Claim succeeds once with matching key & current password
+        val claimed = rbacRepo.claimInitialSuperAdmin(user1.uid, configuredKey, "StrongPass@2026")
+        assertTrue(claimed is AuthResult.Success)
+        val superAdmin = (claimed as AuthResult.Success).data
+        assertEquals(UserRole.SUPER_ADMIN, superAdmin.role)
+
+        // Second user cannot claim initial Super Admin anymore
+        val reg2 = rbacRepo.register("Member Two", "two@himilo.org", "StrongPass@2026", "StrongPass@2026") as AuthResult.Success
+        val secondUser = reg2.data
+        assertTrue(rbacRepo.claimInitialSuperAdmin(secondUser.uid, configuredKey, "StrongPass@2026") is AuthResult.Error)
+
+        // Super Admin can promote Member Two to CONTENT_MANAGER and Member Two cannot change roles
+        val promoted = rbacRepo.updateUserRole(superAdmin, secondUser.uid, UserRole.CONTENT_MANAGER)
+        assertTrue(promoted is AuthResult.Success)
+        val contentMgr = (promoted as AuthResult.Success).data
+        assertEquals(UserRole.CONTENT_MANAGER, contentMgr.role)
+        assertTrue(rbacRepo.updateUserRole(contentMgr, user1.uid, UserRole.MEMBER) is AuthResult.Error)
+    }
+
     private class InMemoryUserDao : UserDao {
         private val records = MutableStateFlow<Map<String, UserEntity>>(emptyMap())
 
         override fun observeUserById(uid: String): Flow<UserEntity?> =
             records.map { it[uid] }
+
+        override fun observeAllUsers(): Flow<List<UserEntity>> =
+            records.map { it.values.toList() }
 
         override suspend fun getUserById(uid: String): UserEntity? = records.value[uid]
 
@@ -135,6 +195,9 @@ class AuthRepositoryUnitTest {
         }
 
         override suspend fun countUsers(): Int = records.value.size
+
+        override suspend fun countUsersByRole(role: String): Int =
+            records.value.values.count { it.role == role }
     }
 
     private class InMemorySessionStore : SessionStore {
