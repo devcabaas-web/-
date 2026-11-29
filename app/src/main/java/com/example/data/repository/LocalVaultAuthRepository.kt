@@ -13,6 +13,7 @@ import com.example.domain.model.UserProfile
 import com.example.domain.repository.AuthRepository
 import com.example.domain.validation.AuthValidator
 import com.example.security.PasswordHasher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,8 @@ class LocalVaultAuthRepository(
     private val userDao: UserDao,
     private val sessionStorage: SessionStore,
     private val passwordHasher: PasswordHasher,
-    private val readinessProvider: () -> FirebaseReadinessStatus
+    private val readinessProvider: () -> FirebaseReadinessStatus,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AuthRepository {
 
     private val secureRandom = SecureRandom()
@@ -48,7 +50,7 @@ class LocalVaultAuthRepository(
         }
     }
 
-    override suspend fun restoreSession(): SessionRestoreResult = withContext(Dispatchers.IO) {
+    override suspend fun restoreSession(): SessionRestoreResult = withContext(ioDispatcher) {
         val session = sessionStorage.getSession() ?: return@withContext SessionRestoreResult.Unauthenticated
         val user = userDao.getUserById(session.userId)
         if (user == null) {
@@ -64,7 +66,7 @@ class LocalVaultAuthRepository(
         email: String,
         password: String,
         confirmPassword: String
-    ): AuthResult<UserProfile> = withContext(Dispatchers.IO) {
+    ): AuthResult<UserProfile> = withContext(ioDispatcher) {
         val nameValidation = AuthValidator.validateFullName(fullName)
         if (!nameValidation.isValid) {
             return@withContext AuthResult.Error(
@@ -135,7 +137,7 @@ class LocalVaultAuthRepository(
     override suspend fun login(
         email: String,
         password: String
-    ): AuthResult<UserProfile> = withContext(Dispatchers.IO) {
+    ): AuthResult<UserProfile> = withContext(ioDispatcher) {
         val emailValidation = AuthValidator.validateEmail(email)
         if (!emailValidation.isValid) {
             return@withContext AuthResult.Error(
@@ -191,7 +193,7 @@ class LocalVaultAuthRepository(
         phoneNumber: String,
         organization: String,
         bio: String
-    ): AuthResult<UserProfile> = withContext(Dispatchers.IO) {
+    ): AuthResult<UserProfile> = withContext(ioDispatcher) {
         val nameValidation = AuthValidator.validateFullName(fullName)
         if (!nameValidation.isValid) {
             return@withContext AuthResult.Error(
@@ -254,7 +256,7 @@ class LocalVaultAuthRepository(
         currentPassword: String,
         newPassword: String,
         confirmNewPassword: String
-    ): AuthResult<Unit> = withContext(Dispatchers.IO) {
+    ): AuthResult<Unit> = withContext(ioDispatcher) {
         if (currentPassword.isEmpty()) {
             return@withContext AuthResult.Error(
                 "Enter your current password to authorize this change.",
@@ -310,11 +312,11 @@ class LocalVaultAuthRepository(
         )
     }
 
-    override suspend fun logout() = withContext(Dispatchers.IO) {
+    override suspend fun logout() = withContext(ioDispatcher) {
         sessionStorage.clearSession()
     }
 
-    override suspend fun deleteAccount(uid: String): AuthResult<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun deleteAccount(uid: String): AuthResult<Unit> = withContext(ioDispatcher) {
         userDao.deleteUserById(uid)
         sessionStorage.clearSession()
         AuthResult.Success(

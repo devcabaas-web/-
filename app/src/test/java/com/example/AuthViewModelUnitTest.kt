@@ -50,7 +50,8 @@ class AuthViewModelUnitTest {
                     activeMode = AuthEnvironmentMode.LOCAL_VAULT_DEMO,
                     checklist = emptyList()
                 )
-            }
+            },
+            ioDispatcher = testDispatcher
         )
     }
 
